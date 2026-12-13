@@ -14,7 +14,7 @@ Alternativa italiana gratuita a Linktree — crea la tua pagina link-in-bio pers
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178C6?style=flat-square&logo=typescript)](https://typescriptlang.org)
 [![Ecosistema CosmoNet](https://img.shields.io/badge/Ecosistema-CosmoNet-6c5ce7?style=flat-square)](https://cosmonet.info)
 
-[🚀 Demo live](https://cosmo-link.vercel.app) · [📖 Documentazione](#come-funziona) · [🐛 Segnala un bug](#) · [💬 Contatto](https://wa.me/393517064080)
+[🚀 Demo live](https://cosmo-link.vercel.app) · [✨ Funzionalità](#-funzionalità) · [🐛 Segnala un bug](https://github.com/CosmoNetinfo/CosmoLink/issues) · [💬 Contatto](https://wa.me/393517064080)
 
 </div>
 
@@ -22,7 +22,17 @@ Alternativa italiana gratuita a Linktree — crea la tua pagina link-in-bio pers
 
 ## 📸 Screenshot
 
-> Pagina pubblica · Dashboard editor · Analytics · QR Code
+<!--
+Aggiungi qui 3-4 immagini (pagina pubblica, editor, statistiche, QR code), per esempio:
+
+<p align="center">
+  <img src="docs/screenshots/pagina-pubblica.png" width="240" alt="Pagina pubblica CosmoLink" />
+  <img src="docs/screenshots/editor.png" width="240" alt="Editor dei link" />
+  <img src="docs/screenshots/statistiche.png" width="240" alt="Statistiche" />
+</p>
+-->
+
+Prova subito la [demo live](https://cosmo-link.vercel.app).
 
 ---
 
@@ -31,7 +41,7 @@ Alternativa italiana gratuita a Linktree — crea la tua pagina link-in-bio pers
 ### Piano Free
 - ✅ Pagina pubblica personalizzata su `<dominio>/username`
 - ✅ Fino a **5 link** con icone social auto-rilevate (150+ piattaforme)
-- ✅ **Temi gratuiti** inclusi (i temi con `is_pro = false` nella tabella `themes`)
+- ✅ **12 temi gratuiti**
 - ✅ Upload avatar (resize automatico 200×200px lato client)
 - ✅ Link social nel profilo (Instagram, Twitter, YouTube, GitHub...)
 - ✅ Analytics base: visite e click totali
@@ -40,7 +50,7 @@ Alternativa italiana gratuita a Linktree — crea la tua pagina link-in-bio pers
 
 ### Piano PRO
 - ⚡ **Link illimitati**
-- ⚡ **Tutti i temi**, anche quelli esclusivi (`is_pro = true`)
+- ⚡ **Tutti i 24 temi**, compresi i 12 PRO con effetti animati di sfondo (aurora, stelle, griglia, grana, bolle di luce)
 - ⚡ Personalizzazione completa: sfondo, colori, font, stile bottoni, border radius
 - ⚡ Embed video YouTube e Vimeo nella pagina pubblica
 - ⚡ Link programmati (attivazione/disattivazione automatica per data)
@@ -55,11 +65,11 @@ Alternativa italiana gratuita a Linktree — crea la tua pagina link-in-bio pers
 
 | Layer | Tecnologia |
 |---|---|
-| Framework | Next.js 16 (App Router) |
+| Framework | Next.js 16 (App Router) + React 19 |
 | Database | Supabase PostgreSQL |
 | Auth | Supabase Auth (Email + Google OAuth) |
 | Storage | Supabase Storage (avatar) |
-| Styling | Tailwind CSS + CSS Variables |
+| Styling | Tailwind CSS 4 + CSS Variables |
 | Drag & Drop | @dnd-kit |
 | Grafici | Recharts |
 | Icone UI | lucide-react |
@@ -124,6 +134,7 @@ supabase/migrations/007_seed_platforms.sql
 supabase/migrations/008_seed_themes.sql
 supabase/migrations/009_stripe_columns.sql
 supabase/migrations/010_security_hardening.sql
+supabase/migrations/011_pro_theme_effects.sql
 ```
 
 ### 5. Avvia il server di sviluppo
@@ -169,19 +180,41 @@ cosmolink/
 
 ## 🎨 Temi disponibili
 
-I temi (gratuiti e PRO) sono definiti in `supabase/migrations/008_seed_themes.sql`: il flag `is_pro` decide quali sono riservati al piano PRO.
+24 temi in totale, definiti in `supabase/migrations/008_seed_themes.sql`: il flag `is_pro` decide quali sono riservati al piano PRO. Gli effetti animati dei temi PRO sono in `011_pro_theme_effects.sql` e si vedono solo con il piano PRO.
 
----|---|---|
-| Cosmo Dark | Free | Scuro, spaziale, vibrante — tema ufficiale CosmoNet |
-| Arctic | Free | Chiaro, pulito, professionale |
-| Forest | Free | Verde profondo, natura e focus |
-| Sand | Free | Caldo, elegante, font serif |
-| Nebula | PRO | Gradient vividi, galassie e nebulose |
-| Solar | PRO | Dorato, caldo, potente |
-| Rose | PRO | Glassmorphism con toni rosa |
-| Ocean | PRO | Blu profondo, bottoni outline |
-| Neon City | PRO | Cyberpunk, font monospaced, verde neon |
-| Mono | PRO | Minimalismo bianco/nero assoluto |
+### 12 temi Free
+
+| Tema | Stile |
+|---|---|
+| Cosmo | Viola scuro spaziale, tema ufficiale CosmoNet |
+| Arctic | Azzurro ghiaccio, chiaro e pulito |
+| Sunset | Gradiente corallo-arancio, bottoni bianchi |
+| Forest | Verde bosco scuro |
+| Sand | Crema caldo, font serif |
+| Lavender | Lilla chiaro, bottoni arrotondati |
+| Midnight | Nero assoluto, bottoni outline |
+| Cloud | Grigio chiaro, bottoni scuri |
+| Chalkboard | Blu lavagna, bottoni outline |
+| Terracotta | Rosato chiaro, toni mattone |
+| Peppermint | Verde menta chiaro |
+| Steel | Grigio acciaio, angoli netti |
+
+### 12 temi PRO
+
+| Tema | Stile | Effetto animato |
+|---|---|---|
+| Nebula | Gradienti viola e rosa, galassie | Stelle |
+| Solar | Dorato su fondo scuro, ombre | Bolle di luce |
+| Rose | Glassmorphism con toni rosa | Aurora |
+| Ocean | Blu profondo, bottoni outline | Aurora |
+| Neon City | Cyberpunk, font monospaced, verde neon | Griglia |
+| Mono | Minimalismo bianco/nero | Grana |
+| Sakura | Rosa chiaro, bottoni arrotondati | Bolle di luce |
+| Galaxy | Cosmico, gradiente multicolore | Stelle |
+| Vino | Bordeaux, glass, font serif | Bolle di luce |
+| Milano | Bianco minimal, angoli vivi | Grana |
+| Cyber Stream | Viola e ciano, font monospaced | Griglia |
+| Oliva | Verde oliva e oro | Aurora |
 
 ---
 
@@ -231,7 +264,7 @@ Oppure scrivi a: [cosmonet.info/assistenza](https://cosmonet.info/assistenza-pc-
 
 ## 🤝 Contribuire
 
-CosmoLink è un progetto dell'ecosistema **CosmoNet**. Per segnalare bug o proporre miglioramenti apri una issue su GitHub.
+CosmoLink è un progetto dell'ecosistema **CosmoNet**. Per segnalare bug o proporre miglioramenti [apri una issue su GitHub](https://github.com/CosmoNetinfo/CosmoLink/issues).
 
 ---
 
