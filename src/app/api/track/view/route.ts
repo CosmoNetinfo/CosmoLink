@@ -22,6 +22,10 @@ export async function POST(request: Request) {
     const device = /mobile/i.test(ua) ? 'mobile' : /tablet/i.test(ua) ? 'tablet' : 'desktop';
     const referrer = (request.headers.get('referer') || '').slice(0, 500) || null;
 
+    // Paese del visitatore: lo fornisce Vercel (codice ISO a 2 lettere), nessun IP salvato
+    const countryRaw = (request.headers.get('x-vercel-ip-country') || '').toUpperCase();
+    const country = /^[A-Z]{2}$/.test(countryRaw) ? countryRaw : null;
+
     let browser = 'other';
     if (/chrome/i.test(ua) && !/edg/i.test(ua)) browser = 'Chrome';
     else if (/safari/i.test(ua) && !/chrome/i.test(ua)) browser = 'Safari';
@@ -46,6 +50,7 @@ export async function POST(request: Request) {
       device,
       browser,
       referrer,
+      country,
     });
 
     if (insertError) {
