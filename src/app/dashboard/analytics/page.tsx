@@ -33,6 +33,35 @@ const ACCENT_COLOR = '#82ca9d';
 const PRIMARY_COLOR = '#8884d8';
 const DEPLOY_COLORS = ['#ff6eb4', '#ffc658', '#0088fe', '#00C49F', '#FFBB28', '#FF8042'];
 
+// PostgREST restituisce al massimo 1000 righe per richiesta: leggiamo a pagine,
+// filtrando per data direttamente nel database.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function fetchAllSince(supabase: any, table: string, dateColumn: string, userId: string, since: string) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const rows: any[] = [];
+  for (let from = 0; from < 50000; from += 1000) {
+    const { data, error } = await supabase
+      .from(table)
+      .select('*')
+      .eq('user_id', userId)
+      .gte(dateColumn, since)
+      .order(dateColumn, { ascending: false })
+      .range(from, from + 999);
+    if (error) return { data: rows, error };
+    rows.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return { data: rows, error: null };
+}
+
+function countryName(code: string): string {
+  try {
+    return new Intl.DisplayNames(['it'], { type: 'region' }).of(code) || code;
+  } catch {
+    return code;
+  }
+}
+
 export default function AnalyticsPage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -44,6 +73,7 @@ export default function AnalyticsPage() {
   const [overTimeData, setOverTimeData] = useState<any[]>([]);
   const [deviceData, setDeviceData] = useState<any[]>([]);
   const [topLinksData, setTopLinksData] = useState<any[]>([]);
+  const [countryData, setCountryData] = useState<{ name: string; value: number }[]>([]);
 
   const supabase = createClient();
 
@@ -71,14 +101,8 @@ export default function AnalyticsPage() {
         { data: clicks, error: ce },
         { data: rawLinks },
       ] = await Promise.all([
-        supabase
-          .from('profile_views')
-          .select('*')
-          .eq('user_id', user.id),
-        supabase
-          .from('link_clicks')
-          .select('*')
-          .eq('user_id', user.id),
+        fetchAllSince(supabase, 'profile_views', 'viewed_at', user.id, cutoff.toISOString()),
+        fetchAllSince(supabase, 'link_clicks', 'clicked_at', user.id, cutoff.toISOString()),
         supabase
           .from('links')
           .select('id, title, url')
@@ -137,6 +161,18 @@ export default function AnalyticsPage() {
         value,
       }));
       setDeviceData(devFormatted);
+
+      // Paesi dei visitatori (codice ISO salvato dal tracciamento)
+      const countryCounts: Record<string, number> = {};
+      viewsArr.forEach((v) => {
+        if (v.country) countryCounts[v.country] = (countryCounts[v.country] || 0) + 1;
+      });
+      setCountryData(
+        Object.entries(countryCounts)
+          .map(([code, value]) => ({ name: countryName(code), value }))
+          .sort((a, b) => b.value - a.value)
+          .slice(0, 5)
+      );
 
       // 3. Process top links performance
       const linkClickCounts: Record<string, number> = {};
@@ -356,6 +392,41 @@ export default function AnalyticsPage() {
           </div>
         </Card>
       </div>
+
+      {/* Paesi dei visitatori (PRO) */}
+      <Card className={`p-6 ${profile?.plan === 'free' ? 'relative overflow-hidden' : ''}`}>
+        {profile?.plan === 'free' && (
+          <div className="absolute inset-0 z-10 bg-black/50 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center">
+            <div className="w-10 h-10 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-400 mb-2">
+              <Lock size={18} />
+            </div>
+            <p className="text-xs font-semibold text-[hsl(240_10%_98%)]">Paesi dei Visitatori PRO</p>
+            <p className="text-[10px] text-[hsl(240_5%_70%)] mt-1 max-w-[200px]">
+              Upgrade a PRO per vedere da quali paesi arrivano le visite.
+            </p>
+          </div>
+        )}
+
+        <div className="flex items-center gap-2 mb-4">
+          <Globe size={18} className="text-[hsl(263_90%_75%)]" />
+          <h2 className="text-base font-semibold text-[hsl(240_10%_98%)]">Paesi dei Visitatori</h2>
+        </div>
+
+        <div className="space-y-3 min-h-24">
+          {countryData.length === 0 ? (
+            <p className="text-sm text-[hsl(240_5%_48%)] text-center py-6">
+              Nessun dato sui paesi: viene raccolto dalle nuove visite.
+            </p>
+          ) : (
+            countryData.map((c) => (
+              <div key={c.name} className="flex items-center justify-between border-b border-[hsl(240_15%_18%)] last:border-0 pb-3 last:pb-0">
+                <p className="text-sm font-semibold text-[hsl(240_10%_98%)]">{c.name}</p>
+                <Badge variant="pro">{c.value} visite</Badge>
+              </div>
+            ))
+          )}
+        </div>
+      </Card>
     </div>
   );
 }

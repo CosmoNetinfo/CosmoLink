@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Informativa sulla privacy" updated="14 novembre 2026">
+    <LegalPage title="Informativa sulla privacy" updated="13 dicembre 2026">
       <section>
         <h2>Chi tratta i tuoi dati</h2>
         <p>
@@ -36,7 +36,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Statistiche di chi visita la tua pagina:</strong> quando qualcuno apre una pagina o clicca un link
-            registriamo data e ora, tipo di dispositivo (cellulare, computer, tablet), browser e sito di provenienza.
+            registriamo data e ora, tipo di dispositivo (cellulare, computer, tablet), browser, sito di provenienza e paese (ricavato dalla posizione approssimativa della connessione da Vercel, senza salvare l&apos;indirizzo IP).
             Non salviamo l&apos;indirizzo IP nel nostro database e non identifichiamo i singoli visitatori.
           </li>
           <li>
