@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
-import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { createClient } from '@/lib/supabase/server';
+import { createServiceClient } from '@/lib/supabase/service';
 import { Card, CardHeader, CardContent } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { ShieldAlert, Users, Star, Link as LinkIcon, Search, ArrowLeft } from 'lucide-react';
@@ -18,17 +19,30 @@ export default async function AdminDashboard({ searchParams }: PageProps) {
   // Load admin emails
   const adminEmails = (process.env.ADMIN_EMAILS || '')
     .split(',')
-    .map((e) => e.trim().toLowerCase());
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
 
   if (!user || !user.email || !adminEmails.includes(user.email.toLowerCase())) {
     redirect('/dashboard/links');
   }
 
-  const supabaseAdmin = await createAdminClient();
+  // Service role SENZA cookie di sessione: le query girano davvero come admin
+  // (con i cookie dell'utente il RLS nasconderebbe, ad esempio, i link disattivati).
+  const supabaseAdmin = createServiceClient();
 
-  // Load auth users list
-  const { data: authData, error: authError } = await supabaseAdmin.auth.admin.listUsers();
-  const authUsers = authData?.users || [];
+  // Carica TUTTI gli utenti auth: listUsers e' paginata (50 per pagina di default)
+  const authUsers: { id: string; email?: string }[] = [];
+  let authError: Error | null = null;
+  for (let page = 1; page <= 50; page++) {
+    const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage: 1000 });
+    if (error) {
+      authError = error;
+      break;
+    }
+    const batch = data?.users || [];
+    authUsers.push(...batch);
+    if (batch.length < 1000) break;
+  }
 
   // Load profiles
   const { data: profiles, error: profilesError } = await supabaseAdmin
@@ -37,7 +51,18 @@ export default async function AdminDashboard({ searchParams }: PageProps) {
     .order('created_at', { ascending: false });
 
   // Load links count for users
-  const { data: links } = await supabaseAdmin.from('links').select('user_id');
+  // PostgREST restituisce al massimo 1000 righe per richiesta: leggiamo a pagine
+  const links: { user_id: string }[] = [];
+  for (let from = 0; from < 100000; from += 1000) {
+    const { data } = await supabaseAdmin
+      .from('links')
+      .select('user_id')
+      .order('id')
+      .range(from, from + 999);
+    if (!data || data.length === 0) break;
+    links.push(...data);
+    if (data.length < 1000) break;
+  }
 
   if (profilesError || authError) {
     console.error('Error fetching admin data:', profilesError, authError);
