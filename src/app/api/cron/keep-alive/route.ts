@@ -4,7 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 /**
  * GET /api/cron/keep-alive
  *
- * Cron job that runs every 4 hours to keep the Supabase project alive.
+ * Cron job that runs once a day (see vercel.json) to keep the Supabase project alive.
  * On the Free tier, Supabase pauses projects after 7 days of inactivity.
  * This lightweight ping prevents that by making a simple DB query.
  *
@@ -15,7 +15,8 @@ export async function GET(request: Request) {
   const authHeader = request.headers.get('authorization');
   const cronSecret = process.env.CRON_SECRET;
 
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+  // Fail closed: se CRON_SECRET non e' configurato nessuno puo' chiamare l'endpoint.
+  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
     return NextResponse.json(
       { error: 'Unauthorized' },
       { status: 401 }
@@ -85,7 +86,7 @@ export async function GET(request: Request) {
     status: allOk ? 'alive' : 'issues',
     timestamp: new Date().toISOString(),
     total_ms,
-    next_run: 'in ~4 hours',
+    next_run: 'in ~24 hours',
     results,
   });
 }
